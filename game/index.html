@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Emberfall Deck — Roguelike Deckbuilder</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#0b0614;color:#f5ead9;font-family:Georgia,'Times New Roman',serif}
+button{font-family:inherit;cursor:pointer}
+#app{position:relative;width:100vw;height:100vh;overflow:hidden;background:radial-gradient(1200px 600px at 50% -10%,#5b2340 0%,#2a1230 42%,#0b0614 78%)}
+.layer{position:absolute;inset:0;pointer-events:none}
+#sky{background:linear-gradient(180deg,#1b0f2e 0%,#3d1638 38%,#7a2b35 62%,#1a0d1d 100%)}
+#moon{position:absolute;right:12%;top:7%;width:110px;height:110px;border-radius:50%;background:radial-gradient(circle at 38% 35%,#fff6d8,#f2c879 55%,#c96f3b);box-shadow:0 0 80px 28px rgba(255,180,90,.35);opacity:.9}
+.mountains{position:absolute;left:-5%;right:-5%;bottom:0;width:110%;height:58%}
+#embers{position:absolute;inset:0}
+#vignette{background:radial-gradient(ellipse at center,transparent 45%,rgba(0,0,0,.65) 100%)}
+#screen{position:relative;z-index:3;height:100%;display:flex;flex-direction:column}
+.topbar{display:flex;align-items:center;gap:14px;padding:10px 18px;background:linear-gradient(180deg,rgba(10,5,18,.88),rgba(10,5,18,.55));border-bottom:1px solid rgba(255,190,110,.35);backdrop-filter:blur(4px);font-size:15px;z-index:5}
+.topbar b{color:#ffd28a}.pill{background:rgba(255,255,255,.08);border:1px solid rgba(255,210,140,.35);border-radius:999px;padding:3px 11px}
+.spacer{flex:1}.iconbtn{background:#2a1836;color:#ffd28a;border:1px solid #8a5a3a;border-radius:8px;padding:5px 12px;font-size:15px}
+.iconbtn:hover{background:#3d224d}
+h1.title{font-size:76px;margin:0;letter-spacing:3px;text-align:center;background:linear-gradient(180deg,#fff3cf,#ffb84d 55%,#e2572b);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 0 0 transparent;filter:drop-shadow(0 4px 18px rgba(255,120,40,.45))}
+.subtitle{text-align:center;color:#e8cfae;font-style:italic;font-size:19px;margin:6px 0 22px;text-shadow:0 2px 8px #000}
+.center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;overflow:auto}
+.panel{background:linear-gradient(160deg,rgba(43,22,52,.94),rgba(20,10,28,.96));border:1px solid rgba(255,190,110,.5);border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,230,190,.25);padding:22px 28px;max-width:860px}
+.bigbtn{display:block;margin:10px auto;background:linear-gradient(180deg,#a83c22,#6e1f16);color:#ffe9c4;border:1px solid #ffb066;border-radius:12px;padding:13px 44px;font-size:21px;letter-spacing:1px;box-shadow:0 6px 22px rgba(226,87,43,.4)}
+.bigbtn:hover{filter:brightness(1.2);transform:translateY(-1px)}
+.btn{background:linear-gradient(180deg,#4a2a5e,#2c183e);color:#ffe9c4;border:1px solid #a97b4f;border-radius:10px;padding:9px 20px;font-size:16px}
+.btn:hover{filter:brightness(1.25)}.btn:disabled{opacity:.4;cursor:not-allowed}
+input,select{background:#180d24;color:#ffe9c4;border:1px solid #a97b4f;border-radius:8px;padding:8px 10px;font-size:16px;font-family:inherit}
+.row{display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap}
+.small{font-size:13.5px;color:#cdb59a}.gold{color:#ffd24d}
+/* cards */
+.hand{display:flex;justify-content:center;align-items:flex-end;gap:8px;padding:4px 10px 10px;min-height:208px;z-index:4}
+.card{position:relative;width:148px;height:198px;border-radius:13px;padding:9px 10px;color:#2a1a12;flex:0 0 auto;transition:transform .15s,box-shadow .15s;user-select:none;background:linear-gradient(165deg,#f3e2c2,#d9b98a 70%,#b98d5e);border:3px solid #6b4a2f;box-shadow:0 10px 24px rgba(0,0,0,.55)}
+.hand .card{margin-left:-14px}.hand .card:first-child{margin-left:0}
+.card:hover{transform:translateY(-26px) scale(1.06);z-index:9;box-shadow:0 22px 36px rgba(0,0,0,.65),0 0 22px rgba(255,180,90,.5)}
+.card.selected{transform:translateY(-34px) scale(1.08);outline:3px solid #ffd24d;z-index:10}
+.card.unplayable{filter:grayscale(.55) brightness(.72)}
+.card.r-uncommon{border-color:#4d7fa8;background:linear-gradient(165deg,#e8eef2,#b9c9d4 70%,#8aa5b5)}
+.card.r-rare{border-color:#d9a521;background:linear-gradient(165deg,#fff3cf,#f0d488 65%,#c99b3f);box-shadow:0 10px 24px rgba(0,0,0,.55),0 0 18px rgba(255,210,77,.45)}
+.card .cost{position:absolute;left:-9px;top:-9px;width:36px;height:36px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe9a8,#e8862b 65%,#9c4a12);border:2px solid #5e2f0d;color:#fff;font-weight:bold;font-size:19px;display:flex;align-items:center;justify-content:center;text-shadow:0 1px 2px #000;z-index:2}
+.card .cname{font-weight:bold;text-align:center;font-size:15.5px;line-height:1.15;min-height:36px;padding:0 4px}
+.card .art{height:60px;border-radius:8px;margin:4px 0;display:flex;align-items:center;justify-content:center;border:1px solid rgba(0,0,0,.35);box-shadow:inset 0 0 18px rgba(0,0,0,.45)}
+.card .art svg{width:52px;height:52px;filter:drop-shadow(0 3px 5px rgba(0,0,0,.6))}
+.card .ctype{text-align:center;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#5e4630}
+.card .ctext{text-align:center;font-size:13.5px;line-height:1.3;margin-top:4px}
+.card .upg{color:#1d6b2a;font-weight:bold}
+.card.mini{width:132px;height:184px}.card.mini .art{height:58px}
+/* combat */
+.arena{flex:1;display:flex;align-items:flex-end;justify-content:space-between;padding:10px 4% 0;position:relative}
+.fighter{text-align:center;position:relative;width:230px}
+.fighter .sprite{height:230px;display:flex;align-items:flex-end;justify-content:center;animation:bob 2.6s ease-in-out infinite}
+.fighter .sprite svg{height:225px;filter:drop-shadow(0 14px 14px rgba(0,0,0,.6))}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+.enemy{cursor:pointer}.enemy.targetable .sprite{filter:drop-shadow(0 0 18px #ffd24d)}
+.enemy.hit .sprite{animation:hitflash .35s}@keyframes hitflash{0%{transform:translateX(10px);filter:brightness(2.4) saturate(.2)}100%{transform:none}}
+.shake{animation:shake .35s}@keyframes shake{0%,100%{transform:none}25%{transform:translate(-7px,3px)}55%{transform:translate(6px,-3px)}80%{transform:translate(-3px,1px)}}
+.hpbar{height:17px;background:rgba(0,0,0,.65);border:1px solid rgba(255,255,255,.35);border-radius:9px;overflow:hidden;position:relative;margin:4px 8px}
+.hpfill{height:100%;background:linear-gradient(90deg,#b91f2e,#e84a4a);transition:width .35s}
+.hptext{position:absolute;inset:0;font-size:12.5px;display:flex;align-items:center;justify-content:center;text-shadow:0 1px 2px #000;color:#fff}
+.intent{display:inline-block;background:rgba(10,5,18,.82);border:1px solid #ffb066;border-radius:999px;padding:3px 13px;font-size:15px;color:#ffd9a0;margin-bottom:2px}
+.statuses{display:flex;gap:5px;justify-content:center;flex-wrap:wrap;min-height:24px}
+.st{background:rgba(10,5,18,.8);border:1px solid rgba(255,255,255,.3);border-radius:7px;padding:1px 8px;font-size:13px}
+.blockbadge{display:inline-block;background:#3d5a80;border:1px solid #9fc3e8;color:#eaf4ff;border-radius:8px;padding:1px 10px;font-weight:bold}
+.floatnum{position:absolute;font-size:30px;font-weight:bold;color:#ffd24d;text-shadow:0 2px 6px #000;animation:floatup 1s forwards;pointer-events:none;z-index:20}
+@keyframes floatup{to{transform:translateY(-72px);opacity:0}}
+.combatbar{display:flex;align-items:center;gap:16px;padding:2px 22px}
+.energy{width:66px;height:66px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff0b0,#f59b23 60%,#8a3c0d);border:3px solid #5e2f0d;display:flex;align-items:center;justify-content:center;font-size:23px;font-weight:bold;color:#fff;text-shadow:0 2px 3px #000;box-shadow:0 0 24px rgba(245,155,35,.55)}
+.pile{background:rgba(10,5,18,.8);border:1px solid rgba(255,210,140,.4);border-radius:10px;padding:7px 13px;font-size:14.5px}
+#endturn{margin-left:auto;background:linear-gradient(180deg,#2e7d4f,#175c36);color:#eafff0;border:1px solid #7fd6a4;border-radius:12px;padding:13px 30px;font-size:19px;box-shadow:0 6px 20px rgba(46,125,79,.45)}
+#endturn:hover{filter:brightness(1.2)}
+.log{position:absolute;left:16px;top:64px;width:300px;font-size:13.5px;color:#e8d5b5;text-shadow:0 1px 3px #000;z-index:4;pointer-events:none}
+.log div{opacity:.92;margin:2px 0}
+/* map */
+.mapwrap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:2px 8px;overflow:hidden}.mapwrap h2{font-size:25px;margin:2px 0 2px}
+.mapgrid{display:flex;flex-direction:column-reverse;gap:2px}
+.maprow{display:flex;gap:58px;justify-content:center;align-items:center}
+.node{width:34px;height:34px;border-radius:50%;border:2px solid rgba(255,210,140,.55);background:radial-gradient(circle at 35% 30%,#4a2a5e,#21102f);color:#ffe9c4;font-size:19px;display:flex;align-items:center;justify-content:center;position:relative;box-shadow:0 6px 16px rgba(0,0,0,.55)}
+.node.avail{cursor:pointer;animation:pulse 1.6s infinite;border-color:#ffd24d}
+.node.avail:hover{transform:scale(1.14)}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,210,77,.55)}50%{box-shadow:0 0 0 13px rgba(255,210,77,0)}}
+.node.done{opacity:.45;background:radial-gradient(circle at 35% 30%,#7a4a2a,#3a2110)}
+.node.locked{opacity:.55}.node.boss{width:46px;height:46px;font-size:28px;border-color:#ff7a4d}
+.floorlbl{width:74px;text-align:right;color:#cdb59a;font-size:13px}
+/* shop / lists */
+.shopgrid{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}
+.shopitem{text-align:center}.price{color:#ffd24d;font-weight:bold;margin-top:6px;font-size:17px}
+.decklist{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;max-height:52vh;overflow:auto;padding:8px}
+.relicbar{display:flex;gap:6px}.relic{width:34px;height:34px;border-radius:9px;background:radial-gradient(circle at 35% 30%,#6b4a8a,#2c183e);border:1px solid #c9a2ff;display:flex;align-items:center;justify-content:center;font-size:18px}
+.potion{width:36px;height:36px;border-radius:50%;border:1px solid #ffd28a;background:radial-gradient(circle at 35% 30%,#ff9d5c,#8a2b12);font-size:17px;color:#fff}
+.potion:empty,.potion.empty{background:rgba(255,255,255,.06);border-style:dashed}
+h2{color:#ffd28a;margin:4px 0 12px;text-align:center;font-size:32px;text-shadow:0 2px 10px #000}
+.kbd{background:#000;border:1px solid #777;border-bottom-width:3px;border-radius:5px;padding:0 7px;font-size:13px}
+@media(max-width:900px){h1.title{font-size:44px}.card{width:118px;height:172px}.fighter{width:160px}.fighter .sprite svg{height:160px}.log{display:none}}
+</style></head>
+<body><div id="app">
+<div class="layer" id="sky"></div><div class="layer"><div id="moon"></div>
+<svg class="mountains" viewBox="0 0 1440 500" preserveAspectRatio="none">
+<path d="M0,500 L0,300 L180,150 L330,280 L520,90 L700,260 L880,120 L1060,290 L1240,160 L1440,320 L1440,500 Z" fill="#2c1738" opacity=".75"/>
+<path d="M0,500 L0,390 L220,250 L430,380 L640,220 L860,390 L1080,260 L1280,400 L1440,300 L1440,500 Z" fill="#180b22" opacity=".92"/>
+<path d="M0,500 L0,460 L360,390 L760,450 L1120,395 L1440,455 L1440,500 Z" fill="#0d0514"/>
+</svg></div>
+<canvas id="embers"></canvas><div class="layer" id="vignette"></div>
+<div id="screen"></div>
+</div>
+<script src="src/main.js"></script>
+</body></html>
